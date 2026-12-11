@@ -5,6 +5,7 @@ from django.test import TestCase
 
 from paginas.contenido import hay_borrador
 from paginas.models import BloquePortada
+from paginas.saneo import PREFIJO_HTML
 
 
 class _EditorDePagina:
@@ -242,9 +243,19 @@ class EditorContactoTests(_EditorDePagina, TestCase):
         self.assertNotIn('data-fmt="ul"', envio)
         for clave in (
             'cto_nombres', 'cto_apellidos', 'cto_email', 'cto_telefono',
-            'cto_mensaje', 'cto_obligatorio', 'cto_tel', 'cto_correo',
+            'cto_mensaje', 'cto_obligatorio',
         ):
             self.assertNotIn('data-formato', self._fieldset(html, clave), clave)
+
+        respuesta = self.client.post(self.editor, {
+            'accion': 'publicar',
+            'texto__cto_nombres': PREFIJO_HTML + '<strong>No</strong>',
+        })
+        self.assertRedirects(respuesta, self.editor)
+        self.client.logout()
+        contacto = self.client.get(self.url_publica)
+        self.assertContains(contacto, '&lt;strong&gt;No&lt;/strong&gt;')
+        self.assertNotContains(contacto, '<strong>No</strong>')
 
     def _fieldset(self, html, clave):
         coincidencia = re.search(

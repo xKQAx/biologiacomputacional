@@ -9,8 +9,8 @@
     <meta property="og:type" content="website" />
     <meta property="og:title" content="{% block og_title %}Laboratorio de Biología Computacional · UDES{% endblock %}" />
     <meta property="og:description" content="{% block og_description %}Investigación, profesionales y recursos del Laboratorio de Biología Computacional de la Universidad de Santander.{% endblock %}" />
-    <link rel="canonical" href="{{ request.build_absolute_uri|cut:'?' }}" />
-    <meta property="og:url" content="{{ request.build_absolute_uri|cut:'?' }}" />
+    <link rel="canonical" href="{{ request.scheme }}://{{ request.get_host }}{{ request.path|urlencode }}" />
+    <meta property="og:url" content="{{ request.scheme }}://{{ request.get_host }}{{ request.path|urlencode }}" />
     {% static 'images/logo-color.png' as og_image %}
     <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ og_image }}" />
     <meta name="twitter:card" content="summary" />

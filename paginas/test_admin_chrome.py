@@ -70,6 +70,10 @@ class AdminLaboratorioTests(TestCase):
         )
         self.client.force_login(User.objects.get(username="gestor_super_lab"))
         indice = self.client.get("/admin/")
+        self.assertContains(indice, 'href="/identity/perfil/"')
+        self.assertContains(indice, 'href="/admin/password_change/"')
+        self.assertContains(indice, 'method="post" action="/admin/logout/"')
+        self.assertContains(self.client.get("/"), "Panel de administración")
         html = indice.content.decode()
 
         self.assertLess(html.find(">Inicio<"), html.find(">Investigación<"))
@@ -196,12 +200,27 @@ class AdminLaboratorioTests(TestCase):
             "ClaveSegura1",
             is_staff=True,
         )
+        for identificador in ("gestor_login_admin", "loginadmin@example.com"):
+            with self.subTest(identificador=identificador):
+                respuesta = self.client.post("/admin/login/", {
+                    "username": identificador,
+                    "password": "ClaveSegura1",
+                    "next": "/admin/",
+                })
+                self.assertRedirects(respuesta, "/admin/")
+                self.client.logout()
+
+    def test_el_login_y_el_menu_del_admin_requieren_staff(self):
+        user = User.objects.create_user("sin_staff", "sin-staff@example.com", "ClaveSegura1")
         respuesta = self.client.post("/admin/login/", {
-            "username": "gestor_login_admin",
+            "username": user.email,
             "password": "ClaveSegura1",
             "next": "/admin/",
         })
-        self.assertRedirects(respuesta, "/admin/")
+        self.assertContains(respuesta, "Nombre de usuario o contraseña incorrectos")
+        self.assertNotIn("_auth_user_id", self.client.session)
+        self.client.force_login(user)
+        self.assertNotContains(self.client.get("/"), "Panel de administración")
 
     def _sin_filas_de_cuentas(self, indice):
         for ruta in (

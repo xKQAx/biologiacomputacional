@@ -6,6 +6,7 @@ import shutil
 import tempfile
 from pathlib import Path
 
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
@@ -259,7 +260,7 @@ class SeccionesAgregablesTests(TestCase):
         self.assertNotContains(portada, 'data-seccion="nosotros"')
         self.assertNotContains(portada, 'fomentamos la intersección')
         self.assertContains(portada, 'Registrarme')
-        self.assertContains(portada, 'Campus Universitario Lagos del Cacique')
+        self.assertContains(portada, f'href="mailto:{settings.CONTACT_EMAIL}"')
         self.assertContains(portada, 'data-seccion="encabezado"')
 
     def test_no_se_puede_quitar_una_seccion_de_la_plantilla(self):

@@ -120,12 +120,59 @@ body.admin-lab #header .admin-lab-sitio:focus {
   text-decoration: none;
 }
 
-body.admin-lab #user-tools,
-body.admin-lab #logout-form button {
+body.admin-lab #user-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.8rem;
+  margin: 0;
   text-transform: none;
   letter-spacing: 0.01em;
   font-size: 0.8125rem;
-  font-weight: 500;
+}
+
+body.admin-lab .admin-lab-usuario {
+  color: #e1edff;
+  overflow-wrap: anywhere;
+}
+
+body.admin-lab .admin-lab-cuenta-menu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+body.admin-lab #user-tools .admin-lab-cuenta-enlace {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 2.125rem;
+  padding: 0.35rem 0.65rem;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+  text-transform: none;
+}
+
+body.admin-lab #user-tools #logout-form {
+  display: flex;
+  margin: 0;
+}
+
+body.admin-lab #user-tools .admin-lab-cuenta-enlace:hover,
+body.admin-lab #user-tools .admin-lab-cuenta-enlace:focus-visible {
+  background: #fff;
+  color: var(--primary-dark);
+}
+
+body.admin-lab #user-tools .admin-lab-cuenta-enlace:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
 }
 
 body.admin-lab .theme-toggle {

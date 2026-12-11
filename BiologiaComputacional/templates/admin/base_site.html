@@ -29,21 +29,26 @@
 <a href="{{ site_url|default:'/' }}" class="admin-lab-sitio">Sitio público</a>
 {% endblock %}
 
+{% block welcome-msg %}
+  <strong class="admin-lab-usuario">{% firstof user.get_short_name user.get_username %}</strong>
+{% endblock %}
+
 {% block userlinks %}
-    {% if user.is_active and user.is_staff %}
-        {% url 'django-admindocs-docroot' as docsroot %}
-        {% if docsroot %}
-            <a href="{{ docsroot }}">{% translate 'Documentation' %}</a> /
-        {% endif %}
-    {% endif %}
+  <nav class="admin-lab-cuenta-menu" aria-label="Mi cuenta">
+    <a class="admin-lab-cuenta-enlace" href="{% url 'perfil' %}">Mi perfil</a>
     {% if user.has_usable_password %}
-        <a href="{% url 'admin:password_change' %}">{% translate 'Change password' %}</a> /
+      <a class="admin-lab-cuenta-enlace" href="{% url 'admin:password_change' %}">Cambiar contraseña</a>
+    {% endif %}
+    {% url 'django-admindocs-docroot' as docsroot %}
+    {% if docsroot %}
+      <a class="admin-lab-cuenta-enlace" href="{{ docsroot }}">{% translate 'Documentation' %}</a>
     {% endif %}
     <form id="logout-form" method="post" action="{% url 'admin:logout' %}">
-        {% csrf_token %}
-        <button type="submit">{% translate 'Log out' %}</button>
+      {% csrf_token %}
+      <button class="admin-lab-cuenta-enlace" type="submit">Cerrar sesión</button>
     </form>
-    {% include "admin/color_theme_toggle.html" %}
+  </nav>
+  {% include "admin/color_theme_toggle.html" %}
 {% endblock %}
 
 {% block nav-global %}{% endblock %}

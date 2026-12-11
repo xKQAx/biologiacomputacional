@@ -104,19 +104,19 @@
         {% if modo_editor or user.is_authenticated %}
         <li class="nav-item dropdown user-menu" {% if modo_editor %}{% vista_attrs "sesion" %}{% endif %}>
           <button
-            class="btn btn-white text-capitalize"
+            class="btn btn-white"
             type="button"
             data-bs-toggle="dropdown"
             data-bs-display="static"
             data-bs-auto-close="outside"
             aria-expanded="false"
-            aria-label="Menú de usuario: {{ user.first_name }}"
+            aria-label="Menú de usuario: {% firstof user.first_name user.get_username %}"
           >
-            {{ user.first_name }}
+            {% firstof user.first_name user.get_username %}
             <img
               src="{{ user.profileadditionalinfo.image.url }}"
               class="rounded-circle border border-black avatar-xs"
-              alt="Foto de perfil de {{ user.first_name }}"
+              alt=""
             />
           </button>
           <ul class="dropdown-menu dropdown-menu-end shadow">
@@ -124,12 +124,10 @@
               <div
                 class="col-sm-12 px-2 d-flex flex-column justify-content-center"
               >
-                <strong class="dropdown-header text-capitalize"
-                  >{{ user.first_name }} {{ user.last_name }}
-                  <p class="text-lowercase fw-light mb-0">
-                    {{ user.email }}
-                  </p>
-                </strong>
+                <div class="dropdown-header">
+                  <strong class="d-block">{% firstof user.get_full_name user.get_username %}</strong>
+                  <span class="d-block text-lowercase fw-light">{{ user.email }}</span>
+                </div>
               </div>
             </li>
             <li>
@@ -168,6 +166,14 @@
                 ></i>
                 <span data-edit-texto>{{ bloques.nav_gestion.contenido }}</span></a
               >
+            </li>
+            {% endif %}
+            {% if user.is_active and user.is_staff %}
+            <li>
+              <a class="dropdown-item px-4" href="{% url 'admin:index' %}">
+                <i class="fa-solid fa-gauge-high px-2 text-secondary" aria-hidden="true"></i>
+                Panel de administración
+              </a>
             </li>
             {% endif %}
             <li>

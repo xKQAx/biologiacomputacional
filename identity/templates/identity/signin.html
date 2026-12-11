@@ -35,7 +35,7 @@
       </div>
       {% endif %}
 
-      <form class="needs-validation" novalidate method="POST">
+      <form method="post">
         {% csrf_token %}
         {% if next_url %}
         <input type="hidden" name="next" value="{{ next_url }}">
@@ -48,13 +48,13 @@
               id="validationCustomUsername" placeholder="" required
               autocomplete="username"
               {% if not form.errors %}autofocus{% endif %}
-              {% if form.non_field_errors %}aria-invalid="true" aria-describedby="loginError"{% endif %}
+              {% if form.non_field_errors %}aria-invalid="true" aria-describedby="loginError"{% elif form.username.errors %}aria-invalid="true" aria-describedby="loginUsernameError"{% endif %}
               value="{{ form.username.value|default_if_none:'' }}">
             <label for="validationCustomUsername">Usuario o correo</label>
           </div>
-          {% for error in form.username.errors %}
-          <div class="invalid-feedback d-block">{{ error }}</div>
-          {% endfor %}
+          {% if form.username.errors %}
+          <div class="invalid-feedback d-block" id="loginUsernameError">{{ form.username.errors|join:" " }}</div>
+          {% endif %}
         </div>
 
         <div class="input-group has-validation mb-2">
@@ -63,7 +63,7 @@
             <input type="password" class="form-control" name="password"
               id="validationCustomPassword" placeholder="" required
               autocomplete="current-password"
-              {% if form.non_field_errors %}aria-invalid="true" aria-describedby="loginError"{% endif %}>
+              {% if form.non_field_errors %}aria-invalid="true" aria-describedby="loginError"{% elif form.password.errors %}aria-invalid="true" aria-describedby="loginPasswordError"{% endif %}>
             <label for="validationCustomPassword">Contraseña</label>
             <button type="button" id="togglePassword"
               class="btn btn-default position-absolute top-50 end-0 translate-middle-y"
@@ -73,9 +73,9 @@
               <i id="togglePasswordIcon" class="fa fa-eye" aria-hidden="true"></i>
             </button>
           </div>
-          {% for error in form.password.errors %}
-          <div class="invalid-feedback d-block">{{ error }}</div>
-          {% endfor %}
+          {% if form.password.errors %}
+          <div class="invalid-feedback d-block" id="loginPasswordError">{{ form.password.errors|join:" " }}</div>
+          {% endif %}
         </div>
 
         <div class="d-flex justify-content-between align-items-center mb-4">
@@ -109,5 +109,4 @@
 </div>
 
 <script src="{% static 'js/password_toggle.js' %}"></script>
-<script src="{% static 'js/signin.js' %}"></script>
 {% endblock %}

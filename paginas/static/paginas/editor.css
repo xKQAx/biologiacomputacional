@@ -1,14 +1,12 @@
 /* Editor en vivo de la portada, dentro del admin. */
-body.editor-portada #content {
-  padding-bottom: 0;
+body.editor-portada #container {
+  min-width: 0;
 }
 
 .editor-app {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  height: calc(100vh - 8.5rem);
-  min-height: 32rem;
 }
 
 .editor-barra {
@@ -113,7 +111,7 @@ body.editor-portada #content {
 .editor-columnas {
   --ancho-panel: 28rem;
   display: grid;
-  grid-template-columns: var(--ancho-panel) 0.45rem minmax(0, 1fr);
+  grid-template-columns: 1fr;
   flex: 1;
   min-height: 0;
   border: 1px solid var(--hairline-color, #e8e8e8);
@@ -121,12 +119,12 @@ body.editor-portada #content {
 }
 
 .editor-panel {
-  overflow: auto;
   padding: 0.85rem 1rem 1.25rem;
   min-width: 0;
 }
 
 .editor-divisor {
+  display: none;
   position: relative;
   cursor: col-resize;
   touch-action: none;
@@ -147,10 +145,20 @@ body.editor-portada #content {
   outline-offset: -2px;
 }
 
-.editor-ayuda {
-  margin: 0 0 0.8rem;
-  color: var(--body-quiet-color, #666);
+.editor-guia {
+  margin: 0 0 0.75rem;
   font-size: 0.85rem;
+}
+
+.editor-guia summary {
+  color: var(--link-fg, #0352a6);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.editor-ayuda {
+  margin: 0.35rem 0 0;
+  color: var(--body-quiet-color, #666);
 }
 
 .editor-panel h2 {
@@ -849,12 +857,14 @@ body.editor-portada #content {
   flex-direction: column;
   min-width: 0;
   min-height: 0;
+  height: 70dvh;
   background: var(--darkened-bg, #f8f8f8);
 }
 
 .editor-dispositivos {
   display: flex;
   flex: 0 0 auto;
+  flex-wrap: wrap;
   gap: 0.4rem;
   padding: 0.45rem 0.6rem;
   border-bottom: 1px solid var(--hairline-color, #e8e8e8);
@@ -950,8 +960,8 @@ body.editor-portada #content {
 }
 
 .editor-revision {
-  margin: 0.8rem 1rem;
-  padding: 0.8rem 1rem;
+  margin: 0 0 0.75rem;
+  padding: 0.6rem 0.75rem;
   border: 1px solid var(--border-color, #d5dbe3);
   border-left: 4px solid var(--accent-gold, #efb810);
   border-radius: 0.35rem;
@@ -960,9 +970,9 @@ body.editor-portada #content {
   font-size: 0.9rem;
 }
 
-.editor-revision h2 {
-  margin: 0 0 0.35rem;
-  font-size: 1rem;
+.editor-revision summary {
+  cursor: pointer;
+  font-weight: 600;
 }
 
 .editor-revision p,
@@ -985,26 +995,52 @@ body.editor-portada #content {
   max-width: 100%;
 }
 
-@media (max-width: 900px) {
+@media (min-width: 901px) and (min-height: 520px) {
+  body.editor-portada #container {
+    height: 100dvh;
+    min-height: 0;
+  }
+
+  body.editor-portada #main,
+  body.editor-portada #content-start,
+  body.editor-portada #content,
+  #form-portada,
   .editor-app {
-    height: auto;
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-height: 0;
   }
 
-  .editor-columnas {
-    grid-template-columns: 1fr;
+  body.editor-portada #content {
+    padding: 1rem 1.5rem;
   }
 
-  .editor-divisor {
+  body.editor-portada #content > .clear {
     display: none;
   }
 
-  .editor-lienzo {
-    height: 70vh;
+  .editor-columnas {
+    grid-template-columns: var(--ancho-panel) 0.45rem minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .editor-divisor {
+    display: block;
   }
 
   .editor-panel {
-    border-right: 0;
-    border-bottom: 1px solid var(--hairline-color, #e8e8e8);
-    max-height: 50vh;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+
+  .editor-lienzo {
+    height: auto;
+  }
+}
+
+@media (max-width: 900px) {
+  body.editor-portada #content {
+    padding: 1rem;
   }
 }

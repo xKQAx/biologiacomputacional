@@ -4,15 +4,13 @@ from urllib.parse import urlparse
 
 from django.shortcuts import render, redirect, get_object_or_404
 from django.views import View
-from django.contrib.auth.forms import AuthenticationForm
-from django.contrib.auth import login, logout, authenticate
+from django.contrib.auth import login, logout
 from django.conf import settings
 from django.contrib import messages
 from identity.models import AdditionalUserInfoForm
 from BiologiaComputacional.forms import UsuarioForm, RegisterCustomForm, ProfileForm, ProfileAdditionalInfo
 from django.core.validators import validate_email
 from django.core.exceptions import ValidationError
-from django import forms
 from django.contrib.auth.views import (
     PasswordChangeView,
     PasswordResetDoneView,
@@ -47,19 +45,11 @@ from identity.accounts import (
     account_for_email,
     accounts_for_email,
     cuenta_suspendida,
-    login_candidates,
     marcar_suspension,
     username_taken,
     email_taken,
 )
-from identity.throttle import (
-    LOCKOUT_MESSAGE,
-    LOGIN_FAILURE_LIMIT,
-    clear_failures,
-    client_ip,
-    is_locked,
-    register_failure,
-)
+from identity.login_forms import CustomAuthenticationForm
 from identity.signals import ensure_user_profile
 
 # Create your views here.
@@ -209,69 +199,7 @@ def user_logout(request):
     logout(request)
     return redirect('inicio')
 
-# Validaciones para el formulario Login
-
-
 User = get_user_model()
-
-
-class CustomAuthenticationForm(AuthenticationForm):
-    """No revela si la cuenta existe cuando falla la clave.
-
-    La cuenta inactiva sí se explica, porque quien escribió la contraseña
-    correcta ya demostró que es el dueño.
-    """
-
-    error_messages = {
-        **AuthenticationForm.error_messages,
-        'invalid_login': 'Nombre de usuario o contraseña incorrectos.',
-        'inactive': (
-            'Tu cuenta todavía no está activada. Revisa el correo de verificación, '
-            'incluida la carpeta de spam.'
-        ),
-    }
-
-    def clean(self):
-        identifier = self.cleaned_data.get('username')
-        password = self.cleaned_data.get('password')
-        self.offer_resend = False
-
-        if identifier and password:
-            ip = client_ip(self.request)
-            if is_locked(identifier, ip):
-                raise forms.ValidationError(LOCKOUT_MESSAGE, code='locked')
-
-            matches = login_candidates(identifier)
-            account = matches[0] if matches else None
-            username = account.username if account is not None else identifier
-            self.user_cache = authenticate(
-                self.request, username=username, password=password
-            )
-            if self.user_cache is None:
-                if (
-                    account is not None
-                    and not account.is_active
-                    and account.check_password(password)
-                ):
-                    if cuenta_suspendida(account):
-                        raise forms.ValidationError(
-                            "Esta cuenta está desactivada. No puede entrar "
-                            "hasta que el laboratorio la active.",
-                            code="inactive",
-                        )
-                    self.offer_resend = True
-                    self.resend_user_id = account.pk
-                    raise forms.ValidationError(
-                        self.error_messages['inactive'],
-                        code='inactive',
-                    )
-                if register_failure(identifier, ip) >= LOGIN_FAILURE_LIMIT:
-                    raise forms.ValidationError(LOCKOUT_MESSAGE, code='locked')
-                raise self.get_invalid_login_error()
-            clear_failures(identifier, ip)
-            self.confirm_login_allowed(self.user_cache)
-
-        return self.cleaned_data
 
 
 def safe_next_url(request):

@@ -8,6 +8,8 @@ para un superusuario.
 
 from django.contrib import admin
 
+from identity.login_forms import LabAdminAuthenticationForm
+
 # Nombre visible en el índice, no el de la clase.
 NOMBRES = {
     ("identity", "profileadditionalinfo"): ("Perfil", "Perfiles"),
@@ -114,6 +116,7 @@ def configurar_admin():
     admin.site.index_title = "Panel del laboratorio"
     admin.site.index_template = "admin/indice_laboratorio.html"
     admin.site.site_url = "/"
+    admin.site.login_form = LabAdminAuthenticationForm
 
     if _ENVUELTO:
         return

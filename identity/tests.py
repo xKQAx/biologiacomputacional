@@ -129,6 +129,9 @@ class LoginNoRevelaUsuarioTests(TestCase):
         self.assertContains(desconocido, 'Nombre de usuario o contraseña incorrectos')
         self.assertContains(clave_mala, 'Nombre de usuario o contraseña incorrectos')
         self.assertContains(clave_mala, 'value="existe"')
+        self.assertContains(clave_mala, 'aria-describedby="loginError"', count=2)
+        self.assertNotContains(clave_mala, 'js/signin.js')
+        self.assertNotContains(clave_mala, 'needs-validation')
         self.assertNotContains(desconocido, 'no existe')
         self.assertNotContains(clave_mala, 'no coincide')
 
@@ -580,6 +583,19 @@ class LimiteLoginTests(TestCase):
         response = self._fallo()
         self.assertContains(response, 'Nombre de usuario o contraseña incorrectos')
         self.assertNotContains(response, '15 minutos')
+
+    def test_usuario_y_correo_comparten_el_limite_entre_login_y_admin(self):
+        for _ in range(4):
+            self._fallo()
+        quinto = self.client.post('/admin/login/', {
+            'username': self.user.email,
+            'password': 'OtraClave1',
+            'next': '/admin/',
+        })
+        self.assertContains(quinto, '15 minutos')
+        correo = self._fallo(username=self.user.email, password='ClaveSegura1')
+        self.assertContains(correo, '15 minutos')
+        self.assertNotIn('_auth_user_id', self.client.session)
 
     def test_otra_cuenta_no_queda_bloqueada(self):
         User.objects.create_user('vecino', 'vecino@example.com', 'ClaveSegura1')

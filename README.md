@@ -1,34 +1,50 @@
 # Laboratorio de Biología Computacional
 
-Sitio web Django (profesionales, investigación, servicios, contacto e identidad).
+Sitio web del laboratorio con Django, plantillas HTML, CSS y JavaScript. Incluye profesionales, investigación, servicios, contacto e identidad. Los recursos locales los sirve Django en desarrollo. El proyecto no requiere Node.js ni una compilación del frontend.
 
 ## Requisitos
 
-- Python 3.12
-- Entorno virtual en `venv/` (ya está en `.gitignore`)
+- Python 3.12 con `venv` y `pip`.
+- Ejecuta los comandos desde la raíz del repositorio, donde están `manage.py` y `.env.example`.
 
 ## Arranque en desarrollo
 
-Python 3.12, entorno virtual y SQLite (no hace falta Postgres en local).
+### Windows (PowerShell)
+
+```powershell
+py -3.12 -m venv venv
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
+if (-not (Test-Path .env)) {
+    Copy-Item .env.example .env
+    $biocomKey = .\venv\Scripts\python.exe -c 'import secrets; print(secrets.token_urlsafe(64))'
+    $biocomEnvPath = (Resolve-Path .env).Path
+    $biocomEnv = [IO.File]::ReadAllText($biocomEnvPath).Replace('SECRET_KEY=', "SECRET_KEY=$biocomKey")
+    [IO.File]::WriteAllText($biocomEnvPath, $biocomEnv)
+}
+.\venv\Scripts\python.exe manage.py check
+.\venv\Scripts\python.exe manage.py migrate
+.\venv\Scripts\python.exe manage.py runserver 127.0.0.1:8001
+```
+
+Si tu instalación de Microsoft Store ofrece `python3.12` y el comando `py` no está disponible, usa `python3.12 -m venv venv` para el primer paso. Los comandos usan el intérprete del entorno virtual directamente en PowerShell.
+
+### Linux o macOS
 
 ```bash
-cd /home/santiago_cacua/proyectos/biologiacomputacional
 python3.12 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env
+./venv/bin/python -m pip install -r requirements.txt
+if [ ! -e .env ]; then
+    cp .env.example .env
+    ./venv/bin/python -c 'from pathlib import Path; import secrets; p = Path(".env"); p.write_text(p.read_text(encoding="utf-8").replace("SECRET_KEY=", "SECRET_KEY=" + secrets.token_urlsafe(64)), encoding="utf-8")'
+fi
+./venv/bin/python manage.py check
+./venv/bin/python manage.py migrate
+./venv/bin/python manage.py runserver 127.0.0.1:8001
 ```
 
-Edita `.env` y pon al menos `SECRET_KEY`. Si no existe `db.sqlite3`:
+Abre [Biocom en local](http://127.0.0.1:8001/). `migrate` crea `db.sqlite3` en un entorno nuevo y aplica las migraciones pendientes en uno existente. La base nueva incluye la estructura de la aplicación y permite probar la portada. El contenido editorial existente se recupera desde un respaldo autorizado.
 
-```bash
-python manage.py migrate
-python manage.py runserver 127.0.0.1:8001
-```
-
-Abrir [http://127.0.0.1:8001/](http://127.0.0.1:8001/).
-
-El puerto **8000** suele estar ocupado en este servidor; por eso se usa **8001**.
+Para crear el primer administrador local, ejecuta `manage.py createsuperuser` con el Python del entorno virtual. Para correr las pruebas, usa `manage.py test` con el mismo intérprete. En Windows, `test --parallel` puede crear copias temporales `default_*.sqlite3` en la raíz. Si la ejecución se interrumpe, puedes apartarlas cuando los procesos de prueba hayan terminado. La base que usa el sitio es `db.sqlite3`.
 
 Si ya hay usuarios creados antes de la señal de perfil:
 
@@ -38,16 +54,24 @@ python manage.py create_profiles
 
 ## Variables de entorno
 
-Están documentadas en `.env.example`. `python-dotenv` carga `.env` al arrancar y no pisa variables ya exportadas. Sin `DATABASE_URL` se usa `db.sqlite3`. Más adelante `DATABASE_URL` puede ser la URI de Supabase/Postgres (`?sslmode=require`).
+Los comandos de arranque crean `.env` con una clave aleatoria si el archivo aún no existe. Está excluido de Git. `python-dotenv` carga el archivo al arrancar y conserva las variables ya definidas en el proceso. Si ya tienes un `.env`, revisa estos valores antes de usarlo en local.
+
+| Variable | Valor local |
+| --- | --- |
+| `DEBUG` | `true` |
+| `SECRET_KEY` | Una clave aleatoria local y persistente |
+| `ALLOWED_HOSTS` | `127.0.0.1,localhost` |
+| `DATABASE_URL` | Vacía para usar `db.sqlite3` |
+| `EMAIL_HOST_USER` | Vacía para mostrar el correo de prueba en la consola |
+| `SECURE_SSL_REDIRECT`, `TRUST_LOCAL_PROXY` | `false` |
 
 Correo de activación (registro) y de contacto:
 
-1. Copia `.env.example` a `.env` (el arranque ya lo hace). `.env` está en `.gitignore` y no se sube. Sin ese archivo, con `DEBUG=true` y sin `EMAIL_HOST_USER`, Django imprime el correo en la terminal del `runserver` (`From: webmaster@localhost`) y la bandeja queda vacía. El aviso de revisar el correo puede aparecer igual.
+1. Con `DEBUG=true` y `EMAIL_HOST_USER` vacío, Django imprime en la terminal de `runserver` los correos de activación, recuperación y contacto. Puedes abrir el enlace de activación que aparezca en la terminal.
 2. Para que llegue a Gmail: `EMAIL_HOST=smtp.gmail.com`, `EMAIL_PORT=587`, `EMAIL_USE_TLS=true`. `EMAIL_HOST_USER` es la cuenta remitente. `EMAIL_HOST_PASSWORD` no es la contraseña de inicio de sesión.
 3. En esa cuenta, activa la verificación en dos pasos ([enlace](https://myaccount.google.com/signinoptions/two-step-verification)) y crea una contraseña de aplicación de 16 caracteres en [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords). Pégala sin espacios.
 4. Guarda `.env` y reinicia `runserver`. Django solo lee `.env` al arrancar.
 5. Si Google no ofrece contraseñas de aplicación (Workspace, menor de edad o 2FA avanzado), usa un SMTP transaccional como Brevo o Resend.
-6. Para probar solo en local: deja `EMAIL_HOST_USER` vacío, reinicia y copia el enlace de activación que sale en la terminal.
 
 El formulario de contacto envía a `CONTACT_EMAIL` (por defecto `lab.biomol.udes@gmail.com`).
 
@@ -59,12 +83,14 @@ El formulario de contacto envía a `CONTACT_EMAIL` (por defecto `lab.biomol.udes
 
 ## Lista previa a producción
 
+Para el equipo `172.17.1.22`, consulta la [guía de Gunicorn, Nginx y TLS](deploy/README.md). Incluye los archivos de configuración y las pruebas con el dominio previsto antes de cambiar DNS.
+
 - Usa `DEBUG=false`, una `SECRET_KEY` nueva y `ALLOWED_HOSTS` con el dominio real.
 - Termina el despliegue detrás de HTTPS; configura `SECURE_SSL_REDIRECT=true`. Activa HSTS (`SECURE_HSTS_SECONDS`) solo cuando HTTPS esté probado en todo el dominio.
-- Configura PostgreSQL y un almacenamiento persistente para archivos subidos; SQLite y el disco local no son una estrategia de producción ni de respaldo.
+- Conserva `db.sqlite3` y los archivos subidos en almacenamiento persistente y respáldalos fuera del servidor. La configuración inicial del `.22` usa una sola base SQLite.
 - Configura el SMTP real y confirma que activación de cuentas, recuperación de contraseña y formulario de contacto llegan al buzón acordado.
 - Con `DEBUG=false`, crea la tabla de caché compartida antes de abrir el sitio: `python manage.py createcachetable django_cache`.
-- Configura el proxy confiable del alojamiento para que `REMOTE_ADDR` identifique al cliente; no uses `X-Forwarded-For` directamente desde peticiones públicas.
+- Usa `TRUST_LOCAL_PROXY=true` con la configuración Nginx de Biocom para reconocer HTTPS y aplicar los límites por IP del cliente.
 - Ejecuta `python manage.py check --deploy` en el entorno de producción y revisa sus avisos antes de abrir el sitio.
 - Define y ensaya restauración de base de datos y medios; revisa los textos institucionales de privacidad antes de anunciar el formulario.
 

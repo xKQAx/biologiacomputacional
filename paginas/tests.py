@@ -6,6 +6,7 @@ import tempfile
 from html import unescape
 from pathlib import Path
 
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
@@ -102,7 +103,7 @@ class EditorInicioTests(TestCase):
         self.assertContains(editor, self.lienzo)
         self.assertContains(editor, 'Encabezado · Título')
         self.assertContains(editor, 'Barra de navegación · Inicio')
-        self.assertContains(editor, 'Pie de página · Teléfono')
+        self.assertContains(editor, 'Pie de página · Título de contacto')
         self.assertContains(
             editor,
             'value="encabezado,instituciones,caracteristicas,encontrar,nosotros,beneficios,llamado"',
@@ -296,9 +297,8 @@ class EditorInicioTests(TestCase):
     def test_sin_publicado_se_conservan_barra_pie_y_orden(self):
         portada = self.client.get('/')
         self.assertContains(portada, 'Registrarme')
-        self.assertContains(portada, 'Términos de Servicio')
-        self.assertContains(portada, 'Campus Universitario Lagos del Cacique')
-        self.assertContains(portada, 'href="#"')
+        self.assertContains(portada, f'href="mailto:{settings.CONTACT_EMAIL}"')
+        self.assertNotContains(portada, 'Términos de Servicio')
         self.assertNotContains(portada, 'data-edit-id')
         html = portada.content.decode()
         anterior = -1
@@ -312,7 +312,7 @@ class EditorInicioTests(TestCase):
 
         otra = self.client.get('/politicas_privacidad/')
         self.assertContains(otra, 'Registrarme')
-        self.assertContains(otra, 'PBX: +57 607 6516500')
+        self.assertContains(otra, f'href="mailto:{settings.CONTACT_EMAIL}"')
         self.assertNotContains(otra, 'data-edit-id')
 
     def test_el_orden_del_borrador_no_cambia_la_portada_hasta_publicar(self):
@@ -393,30 +393,30 @@ class EditorInicioTests(TestCase):
         self.client.post(self.editor, {
             'accion': 'publicar',
             'texto__nav_contacto': 'Escríbenos ya',
-            'texto__pie_telefono': 'PBX: +57 607 0000000',
+            'texto__pie_contacto_titulo': 'Contacto del laboratorio',
             'enlace__pie_legal_terminos': 'https://example.com/terminos',
         })
         self.client.post(self.editor, {
             'accion': 'guardar',
             'texto__nav_contacto': 'Borrador de la barra',
-            'texto__pie_telefono': 'Teléfono que no debe verse',
+            'texto__pie_contacto_titulo': 'Título de contacto en borrador',
             'enlace__pie_facebook': 'https://example.com/borrador-red',
         })
         lienzo = self.client.get(self.lienzo)
         self.assertContains(lienzo, 'Borrador de la barra')
-        self.assertContains(lienzo, 'Teléfono que no debe verse')
+        self.assertContains(lienzo, 'Título de contacto en borrador')
         self.assertContains(lienzo, 'https://example.com/borrador-red')
         self.assertContains(lienzo, 'data-edit-id="nav_contacto"')
-        self.assertContains(lienzo, 'data-edit-id="pie_telefono"')
+        self.assertContains(lienzo, 'data-edit-id="pie_contacto_titulo"')
         self.client.logout()
 
         for url in ('/', '/politicas_privacidad/', '/contacto/'):
             pagina = self.client.get(url)
             self.assertContains(pagina, 'Escríbenos ya')
-            self.assertContains(pagina, 'PBX: +57 607 0000000')
+            self.assertContains(pagina, 'Contacto del laboratorio')
             self.assertContains(pagina, 'https://example.com/terminos')
             self.assertNotContains(pagina, 'Borrador de la barra')
-            self.assertNotContains(pagina, 'Teléfono que no debe verse')
+            self.assertNotContains(pagina, 'Título de contacto en borrador')
             self.assertNotContains(pagina, 'borrador-red')
             self.assertNotContains(pagina, 'data-edit-id')
 
@@ -728,8 +728,8 @@ class EditorInicioTests(TestCase):
             self.assertIn('>Quitar formato<', linea, clave)
             self.assertNotIn('data-fmt="ul"', linea, clave)
             self.assertNotIn('data-fmt="ol"', linea, clave)
-        for clave in ('pie_telefono', 'tarjeta_profesionales_imagen'):
-            self.assertNotIn('data-formato', self._fieldset(html, clave), clave)
+        imagen = self._fieldset(html, 'tarjeta_profesionales_imagen')
+        self.assertNotIn('data-formato', imagen)
 
     def test_se_guardan_los_formatos_permitidos(self):
         from paginas.saneo import PREFIJO_HTML
@@ -814,16 +814,6 @@ class EditorInicioTests(TestCase):
         self.assertContains(portada, 'Precio &lt; 10 &lt;script&gt;alert(1)&lt;/script&gt;')
         self.assertNotContains(portada, '<script>alert(1)</script>')
         self.assertNotContains(portada, PREFIJO_HTML)
-
-        self.client.force_login(self.staff)
-        self.client.post(self.editor, {
-            'accion': 'publicar',
-            'texto__pie_telefono': PREFIJO_HTML + '<strong>No</strong>',
-        })
-        self.client.logout()
-        portada = self.client.get('/')
-        self.assertContains(portada, '&lt;strong&gt;No&lt;/strong&gt;')
-        self.assertNotContains(portada, '<strong>No</strong>')
 
     def test_el_titulo_guarda_formato_en_linea_y_descarta_la_lista(self):
         from paginas.saneo import PREFIJO_HTML

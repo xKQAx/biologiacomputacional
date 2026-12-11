@@ -94,6 +94,10 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
+if env_bool('TRUST_LOCAL_PROXY'):
+    MIDDLEWARE.insert(0, 'BiologiaComputacional.middleware.LocalProxyMiddleware')
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
 ROOT_URLCONF = 'BiologiaComputacional.urls'
 
 TEMPLATES = [
@@ -199,7 +203,7 @@ MEDIA_URL = '/profesionales/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'profesionales/media')
 
 STATIC_URL = 'static/'
-STATIC_ROOT = os.path.join(BASE_DIR, 'static')
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 STATICFILES_DIRS = [os.path.join(BASE_DIR, 'BiologiaComputacional/static'), os.path.join(BASE_DIR, 'profesionales/static/profesionales'), os.path.join(BASE_DIR, 'identity/static/identity'), os.path.join(BASE_DIR, 'investigacion/static/investigacion'), os.path.join(BASE_DIR, 'servicios/static/servicios')]
 
 # Default primary key field type
