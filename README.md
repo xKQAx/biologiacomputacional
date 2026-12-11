@@ -9,48 +9,87 @@ Sitio web del laboratorio con Django, plantillas HTML, CSS y JavaScript. Incluye
 
 ## Arranque en desarrollo
 
-### Windows (PowerShell)
+### 1. Crea y activa el entorno virtual
+
+En Windows (PowerShell):
 
 ```powershell
 py -3.12 -m venv venv
-.\venv\Scripts\python.exe -m pip install -r requirements.txt
+.\venv\Scripts\Activate.ps1
+```
+
+Si usas Python de Microsoft Store y no tienes `py`, crea el entorno con `python3.12 -m venv venv`. Si PowerShell bloquea `Activate.ps1`, puedes sustituir `python` por `.\venv\Scripts\python.exe` en los comandos siguientes.
+
+En Ubuntu y macOS (Bash o Zsh):
+
+```bash
+python3.12 -m venv venv
+source venv/bin/activate
+```
+
+### 2. Instala las dependencias y prepara `.env`
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+Si todavía no existe `.env`, créalo con una clave de Django para esta instalación. En PowerShell:
+
+```powershell
 if (-not (Test-Path .env)) {
     Copy-Item .env.example .env
-    $biocomKey = .\venv\Scripts\python.exe -c 'import secrets; print(secrets.token_urlsafe(64))'
+    $biocomKey = python -c 'import secrets; print(secrets.token_urlsafe(64))'
     $biocomEnvPath = (Resolve-Path .env).Path
     $biocomEnv = [IO.File]::ReadAllText($biocomEnvPath).Replace('SECRET_KEY=', "SECRET_KEY=$biocomKey")
     [IO.File]::WriteAllText($biocomEnvPath, $biocomEnv)
 }
-.\venv\Scripts\python.exe manage.py check
-.\venv\Scripts\python.exe manage.py migrate
-.\venv\Scripts\python.exe manage.py runserver 127.0.0.1:8001
 ```
 
-Si tu instalación de Microsoft Store ofrece `python3.12` y el comando `py` no está disponible, usa `python3.12 -m venv venv` para el primer paso. Los comandos usan el intérprete del entorno virtual directamente en PowerShell.
-
-### Linux o macOS
+En Ubuntu o macOS:
 
 ```bash
-python3.12 -m venv venv
-./venv/bin/python -m pip install -r requirements.txt
 if [ ! -e .env ]; then
-    cp .env.example .env
-    ./venv/bin/python -c 'from pathlib import Path; import secrets; p = Path(".env"); p.write_text(p.read_text(encoding="utf-8").replace("SECRET_KEY=", "SECRET_KEY=" + secrets.token_urlsafe(64)), encoding="utf-8")'
+    (umask 077; cp .env.example .env)
+    python -c 'from pathlib import Path; import secrets; p = Path(".env"); p.write_text(p.read_text(encoding="utf-8").replace("SECRET_KEY=", "SECRET_KEY=" + secrets.token_urlsafe(64)), encoding="utf-8")'
 fi
-./venv/bin/python manage.py check
-./venv/bin/python manage.py migrate
-./venv/bin/python manage.py runserver 127.0.0.1:8001
 ```
 
-Abre [Biocom en local](http://127.0.0.1:8001/). `migrate` crea `db.sqlite3` en un entorno nuevo y aplica las migraciones pendientes en uno existente. La base nueva incluye la estructura de la aplicación y permite probar la portada. El contenido editorial existente se recupera desde un respaldo autorizado.
+### 3. Aplica las migraciones y crea un superadmin si hace falta
 
-Para crear el primer administrador local, ejecuta `manage.py createsuperuser` con el Python del entorno virtual. Para correr las pruebas, usa `manage.py test` con el mismo intérprete. En Windows, `test --parallel` puede crear copias temporales `default_*.sqlite3` en la raíz. Si la ejecución se interrumpe, puedes apartarlas cuando los procesos de prueba hayan terminado. La base que usa el sitio es `db.sqlite3`.
+```bash
+python manage.py check
+python manage.py migrate
+```
+
+`migrate` crea `db.sqlite3` en una instalación nueva y aplica las migraciones pendientes si la base ya existe. Para recuperar contenido editorial existente, usa un respaldo autorizado.
+
+Si la base todavía no tiene un superadmin que puedas usar, créalo con el comando interactivo:
+
+```bash
+python manage.py createsuperuser
+```
+
+### 4. Inicia el servidor
+
+```bash
+python manage.py runserver 127.0.0.1:8001
+```
+
+Abre la [portada local](http://127.0.0.1:8001/) o el [panel de administración](http://127.0.0.1:8001/admin/). Detén el servidor con `Ctrl+C`. Para las siguientes sesiones, vuelve a activar `venv` y ejecuta `runserver`.
+
+Para correr las pruebas, usa `python manage.py test`. En Windows, `test --parallel` puede dejar copias temporales `default_*.sqlite3` si la ejecución se interrumpe. Puedes apartarlas cuando los procesos de prueba hayan terminado.
 
 Si ya hay usuarios creados antes de la señal de perfil:
 
 ```bash
 python manage.py create_profiles
 ```
+
+## Token de acceso a GitHub
+
+Si Git pide credenciales al clonar o actualizar por HTTPS, escribe tu usuario de GitHub y pega un token personal (*fine-grained PAT*) cuando solicite la contraseña. Para descargar Biocom en el servidor, limita el token a este repositorio con permiso de lectura de **Contents**. Pégalo en el prompt de Git y guárdalo fuera del repositorio y de `.env`. [Guía de tokens de GitHub](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens)
+
+Django inicia sesión con usuario o correo y contraseña. Los tokens de activación y recuperación se generan automáticamente y llegan en los enlaces del correo. El token de GitHub se usa solo para descargar o actualizar el código.
 
 ## Variables de entorno
 

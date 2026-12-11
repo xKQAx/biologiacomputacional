@@ -13,16 +13,19 @@ sudo nginx -T 2>&1 | grep -E 'listen |server_name '
 python3.12 --version
 ```
 
-Prepara el checkout en `/srv/biocom` con acceso de escritura para `server3`. Si se usa otra ruta, ajústala en `biocom.service` y `biocom.locations.conf`. Nginx necesita permisos de lectura de `staticfiles/` y `profesionales/media/` y de paso por sus directorios padre. El usuario de Nginx solo necesita acceso a los recursos que publica.
+Prepara el checkout en `/srv/biocom` con acceso de escritura para `server3`. En una instalación nueva, clona con `git clone https://github.com/xKQAx/biologiacomputacional.git /srv/biocom`. Si ya existe el checkout, entra en `/srv/biocom`, confirma que estás en `main` y usa `git pull --ff-only origin main`. Si Git pide una contraseña por HTTPS, usa el [token de acceso descrito en el README](../README.md#token-de-acceso-a-github).
+
+Si se usa otra ruta, ajústala en `biocom.service` y `biocom.locations.conf`. Nginx necesita permisos de lectura de `staticfiles/` y `profesionales/media/` y de paso por sus directorios padre. El usuario de Nginx solo necesita acceso a los recursos que publica.
 
 Ejecuta este bloque desde el checkout con el usuario `server3`.
 
 ```bash
 python3.12 -m venv venv
-./venv/bin/python -m pip install -r requirements.txt
+source venv/bin/activate
+python -m pip install -r requirements.txt
 (umask 077; cp -n .env.example .env)
 chmod 600 .env
-./venv/bin/python -c 'import secrets; print(secrets.token_urlsafe(64))'
+python -c 'import secrets; print(secrets.token_urlsafe(64))'
 ```
 
 Escribe la clave generada en `SECRET_KEY` de `.env` y conserva la misma clave durante las actualizaciones. Deja `DATABASE_URL` vacía y asegúrate de que tampoco esté definida en el entorno del servicio. Django usará una sola base, `/srv/biocom/db.sqlite3`. Si ya tienes una copia autorizada con contenido, restaura la base y los medios siguiendo el procedimiento de respaldo del repositorio y luego aplica las migraciones pendientes. Si arrancas con una base limpia, crea en Ubuntu el administrador que usarás después de activar HTTPS. Las credenciales de prueba de Windows son para esa instalación local.
@@ -40,12 +43,21 @@ Escribe la clave generada en `SECRET_KEY` de `.env` y conserva la misma clave du
 | `SECURE_HSTS_SECONDS` | `0` hasta verificar HTTPS y acordar la política de HSTS |
 
 ```bash
-./venv/bin/python manage.py check
-./venv/bin/python manage.py migrate
-./venv/bin/python manage.py createcachetable django_cache
-# En una base nueva, crea el administrador del servidor.
-./venv/bin/python manage.py createsuperuser
-./venv/bin/python manage.py collectstatic --noinput
+python manage.py check
+python manage.py migrate
+python manage.py createcachetable django_cache
+```
+
+Si falta un administrador en la base del servidor, créalo después de migrar.
+
+```bash
+python manage.py createsuperuser
+```
+
+Recoge los estáticos e instala el servicio.
+
+```bash
+python manage.py collectstatic --noinput
 sudo install -m 644 deploy/biocom.service /etc/systemd/system/biocom.service
 sudo systemctl daemon-reload
 sudo systemctl enable --now biocom.service
